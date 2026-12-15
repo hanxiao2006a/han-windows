@@ -1,0 +1,16 @@
+# Visual Studio / .NET
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+TestResults/
+packages/
+# 发布产物
+*.exe
+*.msi
+*.msix
+publish/
+# 系统文件
+.DS_Store
+Thumbs.db
