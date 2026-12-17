@@ -1,0 +1,84 @@
+name: Windows Build
+
+# Windows 大仓库 han-windows 的自动打包流水线。
+# 约定：每个应用放在 apps/<应用名>/ 下，目录里有 .sln 或 .csproj 即视为一个可构建应用（.NET 路线）。
+# 推送 apps/ 下的代码或手动触发时，自动逐个构建并上传发布产物。
+# apps/ 还没有应用时，本流水线会直接成功并给出提示，不会误报失败。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - ".github/workflows/windows-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/**"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建 Windows 应用
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 查找可构建的应用
+        id: discover
+        shell: pwsh
+        run: |
+          $projects = Get-ChildItem -Path apps -Recurse -Include *.sln, *.csproj -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }
+          if (-not $projects) {
+            Write-Host "apps/ 下还没有 .sln/.csproj 应用，跳过构建。"
+            "has_apps=false" >> $env:GITHUB_OUTPUT
+          } else {
+            $projects | ForEach-Object { Write-Host "发现项目：$($_.FullName)" }
+            "has_apps=true" >> $env:GITHUB_OUTPUT
+            $list = ($projects | ForEach-Object { $_.FullName }) -join "`n"
+            "project_list<<EOF`n$list`nEOF" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: 安装 .NET SDK
+        if: steps.discover.outputs.has_apps == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: 逐个构建并发布应用
+        if: steps.discover.outputs.has_apps == 'true'
+        shell: pwsh
+        env:
+          PROJECT_LIST: ${{ steps.discover.outputs.project_list }}
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          foreach ($proj in ($env:PROJECT_LIST -split "`n")) {
+            if ([string]::IsNullOrWhiteSpace($proj)) { continue }
+            $name = [System.IO.Path]::GetFileNameWithoutExtension($proj.Trim())
+            Write-Host "===== 构建 $name ====="
+            dotnet publish $proj.Trim() -c Release -o "artifacts/$name"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Get-ChildItem artifacts -Recurse | Select-Object FullName
+
+      - name: 上传构建产物
+        if: steps.discover.outputs.has_apps == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-builds
+          path: artifacts/
+          retention-days: 30
+          if-no-files-found: warn
+
+# 说明：
+# - 本流水线走 .NET 路线（WinForms / WPF / WinUI 3 / 控制台等 .NET 应用都可构建）。
+# - 如果以后某个应用用 C++/CMake 或 Electron，在 apps/<应用名>/ 里放自己的说明，
+#   到时再给该应用单独加构建步骤，不影响这条通用流水线。
+# - 产物是免安装的发布目录；要做成安装包（.msi / MSIX）或上架微软商店，
+#   以后加打包步骤和代码签名证书（证书进 Secrets，绝不提交进仓库）。
