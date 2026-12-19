@@ -70,5 +70,5 @@
     "dist:portable": "electron-builder --win portable",
     "start": "electron ."
   },
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
