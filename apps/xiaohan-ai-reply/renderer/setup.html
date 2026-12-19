@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>晓寒AI回复 · 设置</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a5e 0%,transparent 60%),radial-gradient(800px 500px at 110% 110%,#3b1d5e 0%,transparent 55%),#070b1a;color:#e8eefc;min-height:100vh;padding:28px 32px}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .logo .dot{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#22d3ee,#818cf8 55%,#e879f9);box-shadow:0 0 22px rgba(99,140,248,.65);display:flex;align-items:center;justify-content:center;font-size:19px}
+  h1{font-size:21px;letter-spacing:1px}
+  .sub{color:#8ea3cc;font-size:12.5px;margin:4px 0 20px 50px}
+  .view{display:none}.view.on{display:block}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:rgba(20,28,58,.72);border:1px solid rgba(120,150,255,.28);border-radius:16px;padding:20px;cursor:pointer;transition:.18s}
+  .card:hover{border-color:#22d3ee;box-shadow:0 0 18px rgba(34,211,238,.35);transform:translateY(-2px)}
+  .card.sel{border-color:#22d3ee;background:rgba(24,38,78,.9);box-shadow:0 0 22px rgba(34,211,238,.4)}
+  .card h2{font-size:16px;margin-bottom:8px}
+  .card p{font-size:12.5px;color:#9db1d8;line-height:1.7}
+  .tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.4);margin-bottom:10px}
+  .row{margin-top:16px}
+  label{font-size:12.5px;color:#9db1d8;display:block;margin-bottom:6px}
+  input[type=text]{width:100%;padding:11px 13px;border-radius:10px;border:1px solid rgba(120,150,255,.35);background:rgba(10,16,38,.85);color:#e8eefc;font-size:14px;outline:none}
+  input[type=text]:focus{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.35)}
+  .btn{padding:11px 22px;border-radius:11px;border:1px solid rgba(34,211,238,.55);background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(129,140,248,.22));color:#e8eefc;font-size:14px;cursor:pointer;transition:.15s}
+  .btn:hover{box-shadow:0 0 16px rgba(34,211,238,.45)}
+  .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+  .btn.ghost{background:rgba(20,28,58,.6);border-color:rgba(120,150,255,.3)}
+  .btns{display:flex;gap:12px;margin-top:20px;justify-content:flex-end}
+  .msg{font-size:12.5px;margin-top:10px;min-height:18px}
+  .msg.ok{color:#4ade80}.msg.err{color:#f87171}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid rgba(120,150,255,.14)}
+  .switch-row .t{font-size:14px}.switch-row .d{font-size:12px;color:#8ea3cc;margin-top:3px}
+  .sw{width:46px;height:25px;border-radius:20px;background:#26315e;position:relative;cursor:pointer;flex:none;transition:.18s;border:1px solid rgba(120,150,255,.35)}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#aebfe8;transition:.18s}
+  .sw.on{background:linear-gradient(135deg,#0891b2,#6366f1)}.sw.on::after{left:23px;background:#fff}
+  .center{text-align:center;padding-top:70px}
+  .spinner{width:54px;height:54px;border-radius:50%;border:4px solid rgba(120,150,255,.25);border-top-color:#22d3ee;margin:0 auto 20px;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .errbox{background:rgba(80,20,30,.35);border:1px solid rgba(248,113,113,.45);border-radius:14px;padding:18px;font-size:13.5px;line-height:1.8}
+  .foot{margin-top:26px;font-size:11.5px;color:#66779e;text-align:center}
+</style>
+</head>
+<body>
+<div class="logo"><div class="dot">✦</div><h1>晓寒AI回复系统</h1></div>
+<div class="sub" id="subtitle">Windows 桌面版 · 首次启动选择运行方式</div>
+
+<!-- 首次启动：选模式 -->
+<div class="view" id="view-setup">
+  <div class="cards">
+    <div class="card sel" id="card-local" onclick="pickMode('local')">
+      <span class="tag">推荐 · 单机使用</span>
+      <h2>🖥 本机服务</h2>
+      <p>服务就跑在这台电脑上，打开即用，不需要服务器。知识库、词典、数据全部存在本机。适合单人或单台电脑接待客服。</p>
+    </div>
+    <div class="card" id="card-remote" onclick="pickMode('remote')">
+      <span class="tag">多员工 · 已部署服务器</span>
+      <h2>🌐 连接服务器</h2>
+      <p>连接已部署好的晓寒AI回复服务器（云服务器或局域网电脑），多人同时接待、数据统一。需要先有服务器地址。</p>
+    </div>
+  </div>
+  <div class="row" id="remote-row" style="display:none">
+    <label>服务器地址（例：https://kf.example.com 或 192.168.1.10:8765）</label>
+    <input type="text" id="server-url" placeholder="https://…">
+    <div class="msg" id="test-msg"></div>
+  </div>
+  <div class="btns">
+    <button class="btn ghost" id="btn-test" style="display:none" onclick="testConn()">测试连接</button>
+    <button class="btn" id="btn-start" onclick="start()">开始使用 →</button>
+  </div>
+</div>
+
+<!-- 加载中 -->
+<div class="view" id="view-loading">
+  <div class="center"><div class="spinner"></div>
+  <div style="font-size:15px">正在启动本机服务…</div>
+  <div style="font-size:12.5px;color:#8ea3cc;margin-top:8px">首次启动要加载词典，约需几秒钟</div></div>
+</div>
+
+<!-- 错误 -->
+<div class="view" id="view-error">
+  <div class="errbox"><b>⚠ 出了点问题</b><div id="err-text" style="margin-top:6px"></div></div>
+  <div class="btns">
+    <button class="btn ghost" onclick="xh.openLog()">查看服务日志</button>
+    <button class="btn ghost" onclick="showView('settings')">打开设置</button>
+    <button class="btn" onclick="retry()">重试</button>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="view" id="view-settings">
+  <div class="cards" style="margin-bottom:6px">
+    <div class="card" id="set-card-local" onclick="pickSetMode('local')"><h2>🖥 本机服务</h2><p>服务跑在这台电脑，数据存本机。</p></div>
+    <div class="card" id="set-card-remote" onclick="pickSetMode('remote')"><h2>🌐 连接服务器</h2><p>连接远程服务器，多人共用。</p></div>
+  </div>
+  <div class="row" id="set-remote-row" style="display:none">
+    <label>服务器地址</label>
+    <input type="text" id="set-server-url" placeholder="https://…">
+    <div class="msg" id="set-test-msg"></div>
+  </div>
+  <div class="switch-row"><div><div class="t">开机自动启动</div><div class="d">登录 Windows 后自动打开（本机服务模式建议开启）</div></div><div class="sw" id="sw-auto" onclick="toggleSw('auto')"></div></div>
+  <div class="switch-row"><div><div class="t">关闭窗口时最小化到托盘</div><div class="d">点 × 不退出，后台继续接待并提醒待人工消息</div></div><div class="sw" id="sw-tray" onclick="toggleSw('tray')"></div></div>
+  <div class="switch-row"><div><div class="t">数据目录</div><div class="d" id="data-dir">—</div></div><button class="btn ghost" onclick="xh.openDataDir()">打开</button></div>
+  <div class="btns">
+    <button class="btn ghost" id="btn-set-test" onclick="testSetConn()">测试连接</button>
+    <button class="btn" onclick="saveSettings()">保存并生效</button>
+  </div>
+  <div class="msg" id="save-msg"></div>
+</div>
+
+<div class="foot" id="foot">晓寒AI回复系统 Windows 版</div>
+
+<script>
+let mode = 'local', setMode = 'local', swState = { auto: false, tray: true };
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+
+function showView(v, extra = {}) {
+  document.querySelectorAll('.view').forEach((el) => el.classList.remove('on'));
+  $('view-' + v).classList.add('on');
+  $('subtitle').textContent = { setup: 'Windows 桌面版 · 首次启动选择运行方式', loading: '正在启动', error: '需要处理一下', settings: '设置' }[v] || '';
+  if (v === 'error') $('err-text').textContent = extra.message || q.get('message') || '未知错误';
+  if (v === 'settings') fillSettings();
+}
+function pickMode(m) {
+  mode = m;
+  $('card-local').classList.toggle('sel', m === 'local');
+  $('card-remote').classList.toggle('sel', m === 'remote');
+  $('remote-row').style.display = m === 'remote' ? '' : 'none';
+  $('btn-test').style.display = m === 'remote' ? '' : 'none';
+}
+function pickSetMode(m) {
+  setMode = m;
+  $('set-card-local').classList.toggle('sel', m === 'local');
+  $('set-card-remote').classList.toggle('sel', m === 'remote');
+  $('set-remote-row').style.display = m === 'remote' ? '' : 'none';
+  $('btn-set-test').style.display = m === 'remote' ? '' : 'none';
+}
+async function testConn() {
+  const url = $('server-url').value.trim();
+  $('test-msg').className = 'msg'; $('test-msg').textContent = '正在测试…';
+  const r = await xh.testRemote(url);
+  $('test-msg').className = 'msg ' + (r.ok ? 'ok' : 'err');
+  $('test-msg').textContent = r.ok ? '✓ 连接成功：' + r.origin : '✗ ' + r.error;
+}
+async function testSetConn() {
+  const url = $('set-server-url').value.trim();
+  $('set-test-msg').className = 'msg'; $('set-test-msg').textContent = '正在测试…';
+  const r = await xh.testRemote(url);
+  $('set-test-msg').className = 'msg ' + (r.ok ? 'ok' : 'err');
+  $('set-test-msg').textContent = r.ok ? '✓ 连接成功：' + r.origin : '✗ ' + r.error;
+}
+async function start() {
+  $('btn-start').disabled = true;
+  if (mode === 'remote') {
+    const url = $('server-url').value.trim();
+    if (!url) { $('test-msg').className = 'msg err'; $('test-msg').textContent = '请先填写服务器地址'; $('btn-start').disabled = false; return; }
+    const r = await xh.testRemote(url);
+    if (!r.ok) { $('test-msg').className = 'msg err'; $('test-msg').textContent = '✗ ' + r.error; $('btn-start').disabled = false; return; }
+  }
+  showView('loading');
+  await xh.chooseMode({ mode, serverUrl: $('server-url').value.trim() });
+}
+async function retry() { showView('loading'); await xh.retry(); }
+function toggleSw(k) { swState[k] = !swState[k]; $('sw-' + k).classList.toggle('on', swState[k]); }
+async function fillSettings() {
+  const st = await xh.getState();
+  const s = st.settings;
+  pickSetMode(s.mode === 'remote' ? 'remote' : 'local');
+  $('set-server-url').value = s.serverUrl || '';
+  swState = { auto: !!s.autoLaunch, tray: s.minimizeToTray !== false };
+  $('sw-auto').classList.toggle('on', swState.auto);
+  $('sw-tray').classList.toggle('on', swState.tray);
+  $('data-dir').textContent = st.dataDir;
+  $('foot').textContent = '晓寒AI回复系统 Windows 版 v' + st.version + ' · 当前：' + (st.serverOrigin || '未启动');
+}
+async function saveSettings() {
+  $('save-msg').className = 'msg'; $('save-msg').textContent = '保存中…';
+  if (setMode === 'remote') {
+    const r = await xh.testRemote($('set-server-url').value.trim());
+    if (!r.ok) { $('save-msg').className = 'msg err'; $('save-msg').textContent = '✗ ' + r.error; return; }
+  }
+  await xh.saveSettings({ mode: setMode, serverUrl: $('set-server-url').value.trim(), autoLaunch: swState.auto, minimizeToTray: swState.tray });
+  $('save-msg').className = 'msg ok'; $('save-msg').textContent = '✓ 已保存';
+}
+xh.onShowView((view, extra) => showView(view, extra));
+showView(q.get('view') || 'setup', { message: q.get('message') });
+</script>
+</body>
+</html>
