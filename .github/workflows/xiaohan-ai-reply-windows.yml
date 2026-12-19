@@ -1,0 +1,111 @@
+name: 晓寒AI回复 Windows 构建
+
+# han-windows 仓库专用流水线：构建 apps/xiaohan-ai-reply（Electron + Python sidecar）
+# 产物：NSIS 安装包 + 便携版 exe；打 tag（aireply-win-v*）时自动发 Release。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/xiaohan-ai-reply/**"
+      - ".github/workflows/xiaohan-ai-reply-windows.yml"
+    tags:
+      - "aireply-win-v*"
+  workflow_dispatch:
+
+concurrency:
+  group: xiaohan-ai-reply-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: 构建晓寒AI回复 Windows 版
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/xiaohan-ai-reply
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 打包 Python 服务端（PyInstaller sidecar）
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r server/requirements.txt
+          pyinstaller --noconfirm --onedir --name xiaohan-server `
+            --distpath server-dist --workpath build-py `
+            --add-data "server/admin.html;." `
+            --add-data "server/dict;dict" `
+            --add-data "server/docs;docs" `
+            --hidden-import pypdf --hidden-import openpyxl --hidden-import xlrd --hidden-import PIL `
+            server/app.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem server-dist/xiaohan-server | Select-Object Name, Length
+
+      - name: sidecar 冒烟测试（启动并检查健康接口）
+        shell: pwsh
+        run: |
+          $env:DATA_DIR = "$env:RUNNER_TEMP\xh-data"
+          $env:PORT = "18765"
+          $env:HOST = "127.0.0.1"
+          $p = Start-Process -FilePath "server-dist/xiaohan-server/xiaohan-server.exe" -PassThru -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            try {
+              $r = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/health" -TimeoutSec 2
+              if ($r.ok) { $ok = $true; break }
+            } catch {}
+          }
+          if (-not $ok) { Write-Host "健康检查失败"; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; exit 1 }
+          $page = Invoke-WebRequest -Uri "http://127.0.0.1:18765/" -TimeoutSec 5
+          if ($page.StatusCode -ne 200) { Write-Host "后台首页异常"; exit 1 }
+          Write-Host "sidecar 冒烟通过：/api/health 与后台首页均正常"
+          Stop-Process -Id $p.Id -Force
+
+      - name: 安装 Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 构建 Electron 安装包（NSIS + 便携版）
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist -File | Select-Object Name, Length
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaohan-ai-reply-windows
+          path: apps/xiaohan-ai-reply/dist/*.exe
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: 发布 Release（仅 tag 触发）
+        if: startsWith(github.ref, 'refs/tags/aireply-win-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 晓寒AI回复 Windows ${{ github.ref_name }}
+          body: |
+            晓寒AI回复系统 Windows 桌面版。
+
+            - XiaohanAIReply-Setup-*.exe：安装版（推荐）
+            - XiaohanAIReply-Portable-*.exe：免安装便携版
+
+            首次打开选择「本机服务」即可单机使用（初始账号 admin / xiaohan2026，首次登录强制改密）；
+            多员工场景选「连接服务器」填已部署的服务器地址。
+            数据保存在 %APPDATA%\晓寒AI回复\data，卸载不删数据。
+          files: apps/xiaohan-ai-reply/dist/*.exe
