@@ -26,30 +26,42 @@ jobs:
           New-Item -ItemType Directory -Force payload | Out-Null
           Copy-Item dist/XiaohanJindouyunPC.exe payload/
           Copy-Item src/icon.ico payload/
+      - name: Download sing-box core (official, hash-verified)
+        run: |
+          $url = "https://github.com/SagerNet/sing-box/releases/download/v1.14.10/sing-box-1.14.10-windows-amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile sing-box.zip
+          $hash = (Get-FileHash sing-box.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "d7511909646e200c4e37ca518755d9c111d890eb41db7314e88c92c5f8005a77") { throw "sing-box hash mismatch: $hash" }
+          Expand-Archive sing-box.zip -DestinationPath sing-box-extract -Force
+          New-Item -ItemType Directory -Force payload/core | Out-Null
+          Copy-Item sing-box-extract/sing-box-1.14.10-windows-amd64/sing-box.exe payload/core/
+          Get-Item payload/core/sing-box.exe | Select-Object Name, Length
       - name: Build Setup.exe (Inno Setup)
         run: |
           choco install innosetup -y --no-progress
           $isl = "C:\Program Files (x86)\Inno Setup 6\Languages\ChineseSimplified.isl"
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl" -OutFile $isl
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer/jindouyun-pc.iss
-          Get-Item dist/XiaohanJindouyunPC-Setup-v1.0.0.exe | Select-Object Name, Length
+          Get-Item dist/XiaohanJindouyunPC-Setup-v1.1.0.exe | Select-Object Name, Length
       - name: Package portable zip
         run: |
           New-Item -ItemType Directory -Force "pkg/小韩筋斗云PC版-绿色版" | Out-Null
           Copy-Item payload/XiaohanJindouyunPC.exe "pkg/小韩筋斗云PC版-绿色版/"
           Copy-Item payload/icon.ico "pkg/小韩筋斗云PC版-绿色版/"
+          New-Item -ItemType Directory -Force "pkg/小韩筋斗云PC版-绿色版/core" | Out-Null
+          Copy-Item payload/core/sing-box.exe "pkg/小韩筋斗云PC版-绿色版/core/"
           Copy-Item installer/使用说明.txt "pkg/小韩筋斗云PC版-绿色版/"
-          Compress-Archive -Path "pkg/小韩筋斗云PC版-绿色版" -DestinationPath XiaohanJindouyunPC-v1.0.0-Portable.zip
+          Compress-Archive -Path "pkg/小韩筋斗云PC版-绿色版" -DestinationPath XiaohanJindouyunPC-v1.1.0-Portable.zip
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: jindouyun-pc-v1.0.0
-          name: 小韩筋斗云 PC版 v1.0.0（安装向导版+绿色版）
+          tag_name: jindouyun-pc-v1.1.0
+          name: 小韩筋斗云 PC版 v1.1.0（安装向导版+绿色版）
           body: |
-            小韩筋斗云 PC版 v1.0.0：环境自检 / 时区一键切换 / 系统代理开关 / 节点订阅与延迟测试 / 网络小工具。
+            小韩筋斗云 PC版 v1.1.0：环境自检 / 时区一键切换 / 系统代理开关 / 节点订阅与延迟测试 / GitHub时刻（GitHub 实时监测自动找节点）/ 网络小工具。
             推荐下载 Setup.exe 安装向导版（可选盘符、桌面快捷方式）；绿色版 zip 解压即用。
-            注意：本工具不内置 VPN 核心，节点连接需配合本地客户端（v2rayN/Clash）；切换时区需管理员运行。
+            v1.1.0 新增 GitHub时刻（GitHub 实时监测自动找节点）+ 内置 sing-box 核心一键使用节点（系统代理模式，非 TUN 全局）+ 节点全部测试/删除失败节点。注意：切换时区需管理员运行；GitHub时刻免费节点来自公开仓库，稳定性差，请勿用于敏感账号。
           files: |
-            apps/xiaohan-jindouyun-pc/dist/XiaohanJindouyunPC-Setup-v1.0.0.exe
-            apps/xiaohan-jindouyun-pc/XiaohanJindouyunPC-v1.0.0-Portable.zip
+            apps/xiaohan-jindouyun-pc/dist/XiaohanJindouyunPC-Setup-v1.1.0.exe
+            apps/xiaohan-jindouyun-pc/XiaohanJindouyunPC-v1.1.0-Portable.zip
           fail_on_unmatched_files: true
