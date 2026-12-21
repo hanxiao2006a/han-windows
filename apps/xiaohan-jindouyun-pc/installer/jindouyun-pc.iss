@@ -1,6 +1,6 @@
 ; 小韩筋斗云 PC版 Inno Setup 安装脚本
 #define MyAppName "小韩筋斗云 PC版"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "韩晓寒"
 #define MyAppExeName "XiaohanJindouyunPC.exe"
 
@@ -13,7 +13,7 @@ DefaultDirName={autopf}\XiaohanJindouyunPC
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=XiaohanJindouyunPC-Setup-v1.0.0
+OutputBaseFilename=XiaohanJindouyunPC-Setup-v1.1.0
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -30,6 +30,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 [Files]
 Source: "..\payload\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\payload\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\payload\core\sing-box.exe"; DestDir: "{app}\core"; Flags: ignoreversion
 Source: "使用说明.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
