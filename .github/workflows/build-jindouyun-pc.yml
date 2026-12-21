@@ -50,6 +50,6 @@ jobs:
             推荐下载 Setup.exe 安装向导版（可选盘符、桌面快捷方式）；绿色版 zip 解压即用。
             注意：本工具不内置 VPN 核心，节点连接需配合本地客户端（v2rayN/Clash）；切换时区需管理员运行。
           files: |
-            dist/XiaohanJindouyunPC-Setup-v1.0.0.exe
-            XiaohanJindouyunPC-v1.0.0-Portable.zip
+            apps/xiaohan-jindouyun-pc/dist/XiaohanJindouyunPC-Setup-v1.0.0.exe
+            apps/xiaohan-jindouyun-pc/XiaohanJindouyunPC-v1.0.0-Portable.zip
           fail_on_unmatched_files: true
