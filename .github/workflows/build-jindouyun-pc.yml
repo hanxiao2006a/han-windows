@@ -1,0 +1,55 @@
+name: Build Xiaohan Jindouyun PC
+on:
+  push:
+    paths:
+      - "apps/xiaohan-jindouyun-pc/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/xiaohan-jindouyun-pc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Build exe
+        run: |
+          pyinstaller --onefile --windowed --name XiaohanJindouyunPC --icon src/icon.ico --add-data "src/icon.ico;." src/jindouyun_pc.py
+          New-Item -ItemType Directory -Force payload | Out-Null
+          Copy-Item dist/XiaohanJindouyunPC.exe payload/
+          Copy-Item src/icon.ico payload/
+      - name: Build Setup.exe (Inno Setup)
+        run: |
+          choco install innosetup -y --no-progress
+          $isl = "C:\Program Files (x86)\Inno Setup 6\Languages\ChineseSimplified.isl"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl" -OutFile $isl
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer/jindouyun-pc.iss
+          Get-Item dist/XiaohanJindouyunPC-Setup-v1.0.0.exe | Select-Object Name, Length
+      - name: Package portable zip
+        run: |
+          New-Item -ItemType Directory -Force "pkg/小韩筋斗云PC版-绿色版" | Out-Null
+          Copy-Item payload/XiaohanJindouyunPC.exe "pkg/小韩筋斗云PC版-绿色版/"
+          Copy-Item payload/icon.ico "pkg/小韩筋斗云PC版-绿色版/"
+          Copy-Item installer/使用说明.txt "pkg/小韩筋斗云PC版-绿色版/"
+          Compress-Archive -Path "pkg/小韩筋斗云PC版-绿色版" -DestinationPath XiaohanJindouyunPC-v1.0.0-Portable.zip
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jindouyun-pc-v1.0.0
+          name: 小韩筋斗云 PC版 v1.0.0（安装向导版+绿色版）
+          body: |
+            小韩筋斗云 PC版 v1.0.0：环境自检 / 时区一键切换 / 系统代理开关 / 节点订阅与延迟测试 / 网络小工具。
+            推荐下载 Setup.exe 安装向导版（可选盘符、桌面快捷方式）；绿色版 zip 解压即用。
+            注意：本工具不内置 VPN 核心，节点连接需配合本地客户端（v2rayN/Clash）；切换时区需管理员运行。
+          files: |
+            dist/XiaohanJindouyunPC-Setup-v1.0.0.exe
+            XiaohanJindouyunPC-v1.0.0-Portable.zip
+          fail_on_unmatched_files: true
